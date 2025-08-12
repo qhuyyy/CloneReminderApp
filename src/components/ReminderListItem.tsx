@@ -4,46 +4,55 @@ import { Reminder } from '../types/reminderTypes';
 import { useMutation } from '@tanstack/react-query';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import AntDesign from 'react-native-vector-icons/AntDesign';
+import { completeReminder } from '../services/reminderService';
 
 type ReminderListItemProps = {
   reminderItem: Reminder;
+  onEdit: () => void; // sửa type, không để {}
 };
 
 export default function ReminderListItem({
   reminderItem,
+  onEdit,
 }: ReminderListItemProps) {
   const [isCompleted, setIsCompleted] = useState<boolean>(
-    reminderItem?.completed,
+    reminderItem.completed,
   );
 
+  const { mutate: completeTask } = useMutation({
+    mutationFn: (isReminderCompleted: boolean) =>
+      completeReminder(reminderItem.id, isReminderCompleted),
+    onSuccess: data => {
+      setIsCompleted(data.completed);
+    },
+    onError: error => {
+      Alert.alert('Error', error.message);
+    },
+  });
+
   return (
-    <TouchableOpacity
-      onPress={() => {}}
+    <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: 5,
-        marginBottom: 20,
+        marginBottom: 10,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: 'grey',
-        paddingBottom: 10,
+        paddingVertical: 10,
       }}
     >
-      {isCompleted ? (
+      <TouchableOpacity onPress={() => completeTask(isCompleted)}>
         <MaterialCommunityIcons
-          name="circle-slice-8"
+          name={
+            isCompleted ? 'circle-slice-8' : 'checkbox-blank-circle-outline'
+          }
           size={22}
-          color="#FF8C00"
-          style={{ alignSelf: 'flex-start' }}
+          color={isCompleted ? '#FF8C00' : 'grey'}
+          style={{ alignSelf: 'center', justifyContent: 'center' }}
         />
-      ) : (
-        <MaterialCommunityIcons
-          name="checkbox-blank-circle-outline"
-          size={22}
-          color="grey"
-          style={{ alignSelf: 'flex-start' }}
-        />
-      )}
+      </TouchableOpacity>
+
       <View style={{ gap: 5, flexShrink: 1 }}>
         <Text style={{ fontSize: 15 }}>{reminderItem.reminder}</Text>
         {!!reminderItem.notes && (
@@ -52,6 +61,19 @@ export default function ReminderListItem({
           </Text>
         )}
       </View>
-    </TouchableOpacity>
+
+      {/* Nút info để edit */}
+      <TouchableOpacity
+        style={{
+          alignSelf: 'center',
+          justifyContent: 'center',
+          marginLeft: 'auto',
+          marginRight: 5,
+        }}
+        onPress={onEdit}
+      >
+        <AntDesign name="infocirlceo" size={17} color="#ff8c00" />
+      </TouchableOpacity>
+    </View>
   );
 }
